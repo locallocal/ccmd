@@ -12,3 +12,9 @@ target_link_libraries(ccmd-test PRIVATE ccmd::ccmd GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(ccmd-test)
+
+if(CCMD_BUILD_MODULE)
+    add_executable(ccmd-module-test test_ccmd_module.cc)
+    target_link_libraries(ccmd-module-test PRIVATE ccmd::module GTest::gtest_main)
+    gtest_discover_tests(ccmd-module-test TEST_PREFIX module.)
+endif()

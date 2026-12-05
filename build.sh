@@ -4,6 +4,7 @@ set -euo pipefail
 
 readonly BUILD_DIR="build"
 readonly COVERAGE_DIR="cov"
+readonly MODULE_BUILD_DIR="build-module"
 
 print_help() {
     printf '%s\n' \
@@ -14,6 +15,7 @@ print_help() {
         "  --debug    Configure and build with debug symbols." \
         "  --test     Configure, build, and run the test suite." \
         "  --cov      Run tests and generate an HTML coverage report." \
+        "  --module   Build the C++20 module with Ninja and run all tests." \
         "  --clean    Remove generated build and coverage directories." \
         "  --help     Show this help message."
 }
@@ -69,10 +71,21 @@ main() {
             genhtml "${BUILD_DIR}/ccmd.filtered.info" --output-directory "${COVERAGE_DIR}"
             printf 'Coverage report: %s/index.html\n' "${COVERAGE_DIR}"
             ;;
+        --module)
+            # C++20 modules need CMake >= 3.28 and the Ninja generator, so this
+            # uses its own build directory instead of the default one.
+            require_command cmake
+            require_command ninja
+            cmake -S . -B "${MODULE_BUILD_DIR}" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+                -DCCMD_BUILD_TESTS=ON -DCCMD_BUILD_MODULE=ON -DCCMD_ENABLE_COVERAGE=OFF
+            cmake --build "${MODULE_BUILD_DIR}" --parallel
+            ctest --test-dir "${MODULE_BUILD_DIR}" --output-on-failure
+            ;;
         --clean)
             require_command cmake
             cmake -E remove_directory "${BUILD_DIR}"
             cmake -E remove_directory "${COVERAGE_DIR}"
+            cmake -E remove_directory "${MODULE_BUILD_DIR}"
             ;;
         --help)
             print_help

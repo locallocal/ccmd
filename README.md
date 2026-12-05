@@ -19,6 +19,7 @@ supported value types.
 - Positional arguments and the `--` option terminator
 - Command callbacks and generated help
 - C++11-compatible public API
+- Optional C++20 module: `import ccmd;`
 
 ## Requirements
 
@@ -268,6 +269,51 @@ target_link_libraries(my_app PRIVATE ccmd::ccmd)
 Set `CMAKE_PREFIX_PATH` or pass `-Dccmd_DIR=...` when the installation prefix
 is outside CMake's default search paths.
 
+### C++20 module
+
+Configure with `-DCCMD_BUILD_MODULE=ON` to build the `ccmd::module` target,
+which provides `import ccmd;`. It needs CMake 3.28 or newer, the Ninja or
+Visual Studio generator, and a compiler with module support (tested with
+GCC 15 and Clang 21). The header-only `ccmd::ccmd` target is unchanged and still
+targets C++11.
+
+```bash
+cmake -S . -B build-module -G Ninja -DCCMD_BUILD_MODULE=ON
+cmake --build build-module --parallel
+./build-module/ccmd-module-example help serve
+```
+
+```cmake
+add_subdirectory(path/to/ccmd)  # with CCMD_BUILD_MODULE=ON
+target_link_libraries(my_app PRIVATE ccmd::module)
+```
+
+```cpp
+#include <iostream>
+#include <memory>
+
+import ccmd;
+
+int main(int argc, char *argv[]) {
+    auto command = std::make_shared<ccmd::command>(
+        "server", "server --port=8080", "server [options]",
+        "Start the example server.", "start a server",
+        [](const std::shared_ptr<ccmd::command> &active) {
+            std::cout << "port: " << active->var<int>("port") << '\n';
+        });
+    command->varp("port", "p", 8080, "server port");
+    command->execute(argc, argv);
+}
+```
+
+The module exports `ccmd::command` and the `cflag` types used with it
+(`flag_traits`, `flag_set`, `flag`, `value`, `c_value`, `flag_file_format`), so
+custom value types are still registered by specializing
+`cflag::flag_traits<T>`. Include standard headers before `import ccmd;`: GCC
+rejects some of them when they are included after the import. When installed
+with the option on, the package also exports `ccmd::module`; the consumer then
+needs CMake 3.28 or newer and compiles the installed module interface itself.
+
 ## Build and test
 
 The convenience script covers the common development workflows:
@@ -277,6 +323,7 @@ The convenience script covers the common development workflows:
 ./build.sh --debug     # debug build
 ./build.sh --test      # build and run all tests
 ./build.sh --cov       # test and generate cov/index.html
+./build.sh --module    # build the C++20 module in build-module/ and run all tests
 ./build.sh --clean
 ```
 
@@ -302,6 +349,7 @@ otherwise downloads the pinned test version.
 | `CCMD_BUILD_EXAMPLES` | On for top-level builds | Build `ccmd-example` |
 | `CCMD_BUILD_TESTS` | Off | Build the GoogleTest suite |
 | `CCMD_FETCH_TEST_DEPS` | On | Fetch GoogleTest when it is unavailable |
+| `CCMD_BUILD_MODULE` | Off | Build the C++20 module target `ccmd::module` and its example/tests |
 | `CCMD_ENABLE_COVERAGE` | Off | Enable GCC/Clang coverage instrumentation |
 
 ## Error handling

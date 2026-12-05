@@ -4,12 +4,12 @@ CLANG_FORMAT ?= clang-format
 BUILD_SH     := ./build.sh
 EXAMPLE_BIN  := build/ccmd-example
 ARGS         ?= --help
-FORMAT_DIRS  := include example tests
-FORMAT_FILES := $(shell find $(FORMAT_DIRS) -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.cc' -o -name '*.cpp' \) | sort)
+FORMAT_DIRS  := include modules example tests
+FORMAT_FILES := $(shell find $(FORMAT_DIRS) -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cppm' \) | sort)
 
 .DEFAULT_GOAL := release
 
-.PHONY: help release debug test cov clean example format format-check
+.PHONY: help release debug test cov module clean example format format-check
 
 help:
 	@printf '%s\n' \
@@ -18,6 +18,7 @@ help:
 		"  debug         Configure and build with debug symbols." \
 		"  test          Configure, build, and run the test suite." \
 		"  cov           Run tests and generate an HTML coverage report." \
+		"  module        Build the C++20 module (Ninja, build-module/) and run all tests." \
 		"  clean         Remove generated build and coverage directories." \
 		"  example       Build and run the example binary with ARGS (default: --help)." \
 		"  format        Reformat sources in $(FORMAT_DIRS) with clang-format (in place)." \
@@ -38,6 +39,9 @@ test:
 
 cov:
 	$(BUILD_SH) --cov
+
+module:
+	$(BUILD_SH) --module
 
 clean:
 	$(BUILD_SH) --clean
