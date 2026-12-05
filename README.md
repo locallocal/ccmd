@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.svg">
+    <img src="docs/images/logo-light.svg" alt="ccmd" width="340">
+  </picture>
+</p>
+
 # ccmd
 
 [简体中文](docs/README_zh-CN.md)

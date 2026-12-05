@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="120" viewBox="0 0 340 120" role="img" aria-label="ccmd">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2563eb"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="112" height="112" rx="24" fill="url(#g)"/>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="26,28 40,40 26,52" stroke-width="7"/>
+    <path d="M33 64 V92 M33 76 H46 M33 92 H46" stroke-width="5" opacity="0.9"/>
+  </g>
+  <g fill="#fff">
+    <rect x="48" y="45" width="24" height="7" rx="3.5"/>
+    <rect x="52" y="72" width="40" height="8" rx="4" opacity="0.85"/>
+    <rect x="52" y="88" width="28" height="8" rx="4" opacity="0.6"/>
+  </g>
+  <text x="140" y="82" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="62" font-weight="700" letter-spacing="-1"><tspan fill="#0f172a">cc</tspan><tspan fill="#64748b">md</tspan></text>
+</svg>
