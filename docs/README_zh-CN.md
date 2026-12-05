@@ -18,6 +18,7 @@
 - 支持位置参数和 `--` 选项终止符
 - 支持命令回调和自动生成帮助信息
 - 公共 API 兼容 C++11
+- 可选的 C++20 模块：`import ccmd;`
 
 ## 环境要求
 
@@ -260,6 +261,49 @@ target_link_libraries(my_app PRIVATE ccmd::ccmd)
 如果安装目录不在 CMake 的默认搜索路径中，请设置 `CMAKE_PREFIX_PATH`，
 或者通过 `-Dccmd_DIR=...` 指定配置文件目录。
 
+### C++20 模块
+
+配置时加上 `-DCCMD_BUILD_MODULE=ON` 即可构建 `ccmd::module` 目标，从而使用
+`import ccmd;`。它需要 CMake 3.28 及以上版本、Ninja 或 Visual Studio 生成器，
+以及支持模块的编译器（已在 GCC 15 和 Clang 21 上测试）。header-only 的
+`ccmd::ccmd` 目标保持不变，依然面向 C++11。
+
+```bash
+cmake -S . -B build-module -G Ninja -DCCMD_BUILD_MODULE=ON
+cmake --build build-module --parallel
+./build-module/ccmd-module-example help serve
+```
+
+```cmake
+add_subdirectory(path/to/ccmd)  # 需开启 CCMD_BUILD_MODULE
+target_link_libraries(my_app PRIVATE ccmd::module)
+```
+
+```cpp
+#include <iostream>
+#include <memory>
+
+import ccmd;
+
+int main(int argc, char *argv[]) {
+    auto command = std::make_shared<ccmd::command>(
+        "server", "server --port=8080", "server [options]",
+        "Start the example server.", "start a server",
+        [](const std::shared_ptr<ccmd::command> &active) {
+            std::cout << "port: " << active->var<int>("port") << '\n';
+        });
+    command->varp("port", "p", 8080, "server port");
+    command->execute(argc, argv);
+}
+```
+
+模块导出 `ccmd::command` 以及与之配合使用的 `cflag` 类型（`flag_traits`、
+`flag_set`、`flag`、`value`、`c_value`、`flag_file_format`），因此自定义值类型
+仍然通过特化 `cflag::flag_traits<T>` 来注册。请把标准库头文件放在
+`import ccmd;` 之前：GCC 在 import 之后再包含部分标准头文件时会报错。开启该
+选项安装后，包中还会导出 `ccmd::module`；使用方需要 CMake 3.28 及以上版本，并会
+自行编译安装的模块接口文件。
+
 ## 构建与测试
 
 项目提供了覆盖常用开发流程的构建脚本：
@@ -269,6 +313,7 @@ target_link_libraries(my_app PRIVATE ccmd::ccmd)
 ./build.sh --debug     # Debug 构建
 ./build.sh --test      # 构建并运行全部测试
 ./build.sh --cov       # 运行测试并生成 cov/index.html
+./build.sh --module    # 在 build-module/ 中构建 C++20 模块并运行全部测试
 ./build.sh --clean
 ```
 
@@ -294,6 +339,7 @@ ctest --test-dir build --output-on-failure
 | `CCMD_BUILD_EXAMPLES` | 顶层构建时开启 | 构建 `ccmd-example` |
 | `CCMD_BUILD_TESTS` | 关闭 | 构建 GoogleTest 测试套件 |
 | `CCMD_FETCH_TEST_DEPS` | 开启 | 找不到 GoogleTest 时自动下载 |
+| `CCMD_BUILD_MODULE` | 关闭 | 构建 C++20 模块目标 `ccmd::module` 及其示例和测试 |
 | `CCMD_ENABLE_COVERAGE` | 关闭 | 启用 GCC/Clang 覆盖率插桩 |
 
 ## 错误处理

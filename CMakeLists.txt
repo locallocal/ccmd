@@ -1,4 +1,5 @@
-cmake_minimum_required(VERSION 3.16)
+# The policy range enables C++20 module scanning (CMP0155) on CMake >= 3.28.
+cmake_minimum_required(VERSION 3.16...3.28)
 
 project(
     ccmd
@@ -19,6 +20,7 @@ endif()
 option(CCMD_BUILD_EXAMPLES "Build the ccmd example application" ${CCMD_TOP_LEVEL})
 option(CCMD_BUILD_TESTS "Build the ccmd test suite" OFF)
 option(CCMD_FETCH_TEST_DEPS "Download GoogleTest when it is not installed" ON)
+option(CCMD_BUILD_MODULE "Build the C++20 module ccmd::module (CMake >= 3.28, Ninja or Visual Studio)" OFF)
 option(CCMD_ENABLE_COVERAGE "Enable GCC/Clang coverage instrumentation" OFF)
 
 # cflag (>= v0.0.2) is header-only and ships its own CMake project, which
@@ -37,6 +39,31 @@ target_include_directories(
 )
 target_link_libraries(ccmd INTERFACE cflag::cflag)
 
+if(CCMD_BUILD_MODULE)
+    if(CMAKE_VERSION VERSION_LESS 3.28)
+        message(FATAL_ERROR "CCMD_BUILD_MODULE requires CMake 3.28 or newer (found ${CMAKE_VERSION})")
+    endif()
+    if(NOT CMAKE_GENERATOR MATCHES "Ninja|Visual Studio")
+        message(FATAL_ERROR
+            "CCMD_BUILD_MODULE requires the Ninja or Visual Studio generator (found ${CMAKE_GENERATOR})")
+    endif()
+
+    # `import ccmd;` is compiled from modules/ccmd.cppm, which wraps the header.
+    # Consumers need C++20; the plain ccmd::ccmd target keeps its C++11 floor.
+    add_library(ccmd_module STATIC)
+    add_library(ccmd::module ALIAS ccmd_module)
+    set_target_properties(ccmd_module PROPERTIES EXPORT_NAME module OUTPUT_NAME ccmd_module)
+    target_sources(
+        ccmd_module
+        PUBLIC
+            FILE_SET CXX_MODULES
+            BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/modules
+            FILES modules/ccmd.cppm
+    )
+    target_compile_features(ccmd_module PUBLIC cxx_std_20)
+    target_link_libraries(ccmd_module PUBLIC ccmd)
+endif()
+
 if(CCMD_ENABLE_COVERAGE)
     if(NOT CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
         message(FATAL_ERROR "CCMD_ENABLE_COVERAGE requires GCC or Clang")
@@ -49,6 +76,10 @@ endif()
 if(CCMD_BUILD_EXAMPLES)
     add_executable(ccmd-example example/example.cc)
     target_link_libraries(ccmd-example PRIVATE ccmd::ccmd)
+    if(CCMD_BUILD_MODULE)
+        add_executable(ccmd-module-example example/example_module.cc)
+        target_link_libraries(ccmd-module-example PRIVATE ccmd::module)
+    endif()
 endif()
 
 if(CCMD_BUILD_TESTS)
@@ -76,11 +107,22 @@ endif()
 
 # Both targets are header-only, so the export only carries include paths and
 # the C++11 requirement. cflag is exported as ccmd::cflag alongside ccmd::ccmd.
+# With CCMD_BUILD_MODULE, ccmd::module is exported too: its interface unit is
+# installed and recompiled by the consumer, which must use CMake >= 3.28.
 install(
     TARGETS ccmd cflag
     EXPORT ccmdTargets
     INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
 )
+if(CCMD_BUILD_MODULE)
+    install(
+        TARGETS ccmd_module
+        EXPORT ccmdTargets
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        FILE_SET CXX_MODULES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ccmd/modules
+    )
+    set(CCMD_EXPORT_MODULE_ARGS CXX_MODULES_DIRECTORY cxx-modules)
+endif()
 install(
     FILES
         include/ccmd.h
@@ -92,6 +134,7 @@ install(
     FILE ccmdTargets.cmake
     NAMESPACE ccmd::
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/ccmd
+    ${CCMD_EXPORT_MODULE_ARGS}
 )
 
 configure_package_config_file(
